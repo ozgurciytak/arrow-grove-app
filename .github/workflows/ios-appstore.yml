@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-and-upload-ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       BUNDLE_ID: com.arrowgrove.okbahcesi
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
