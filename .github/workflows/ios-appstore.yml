@@ -1,0 +1,61 @@
+name: iOS App Store Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-and-upload-ios:
+    runs-on: macos-latest
+    env:
+      BUNDLE_ID: com.arrowgrove.okbahcesi
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Codemagic CLI tools
+        run: pip3 install --upgrade codemagic-cli-tools
+
+      - name: Initialize keychain and signing
+        run: |
+          keychain initialize
+          if [ -n "${{ secrets.CERTIFICATE_PRIVATE_KEY }}" ]; then
+            echo "${{ secrets.CERTIFICATE_PRIVATE_KEY }}" > /tmp/cert_key.pem
+          else
+            openssl genrsa -out /tmp/cert_key.pem 2048
+          fi
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --certificate-key=@file:/tmp/cert_key.pem
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Build signed IPA
+        run: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/runner/export_options.plist
+
+      - name: Upload IPA to App Store Connect (TestFlight)
+        run: |
+          app-store-connect publish \
+            --path build/ios/ipa/*.ipa
+
+      - name: Upload IPA artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrow-grove-ios-ipa
+          path: build/ios/ipa/*.ipa
