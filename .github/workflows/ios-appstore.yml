@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-and-upload-ios:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     env:
       BUNDLE_ID: com.arrowgrove.okbahcesi
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -15,6 +15,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select latest Xcode 26+
+        run: |
+          XCODE_PATH=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_2*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_PATH" ]; then
+            sudo xcode-select -s "$XCODE_PATH"
+          fi
+          xcodebuild -version
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
